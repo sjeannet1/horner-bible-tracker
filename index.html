@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Horner Bible" />
+  <title>Horner 10-List Bible Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            ink: '#0F172A',
+            muted: '#475569',
+            surface: '#F8FAFC',
+            card: '#FFFFFF',
+            accent: '#1D4ED8',
+            accentSoft: '#EFF6FF',
+            success: '#15803D',
+            successSoft: '#F0FDF4',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface text-ink antialiased selection:bg-accent selection:text-white">
+  <!-- App Container -->
+  <div id="app" class="mx-auto max-w-xl px-4 pt-4 pb-28 sm:px-6">
+    <!-- Top Header & Stats -->
+    <header class="mb-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-accent">Prof. Grant Horner's System</p>
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">10-List Bible Plan</h1>
+        </div>
+        <button
+          id="btn-open-jump"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-ink shadow-xs transition active:scale-[0.98] hover:border-slate-300"
+          aria-label="Jump to Day Number"
+        >
+          <span>Day <span id="header-day-num" class="tabular-nums text-accent">1</span></span>
+          <svg class="h-4 w-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Compact Metrics Row -->
+      <div class="mt-3 grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-muted">Streak</div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="stat-streak" class="text-xl font-extrabold tabular-nums text-ink">0</span>
+            <span class="text-xs font-medium text-muted">days</span>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-muted">Completed</div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="stat-total-days" class="text-xl font-extrabold tabular-nums text-ink">0</span>
+            <span class="text-xs font-medium text-muted">days</span>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-muted">Today's Read</div>
+          <div class="mt-0.5 flex items-baseline gap-1">
+            <span id="stat-checked-count" class="text-xl font-extrabold tabular-nums text-accent">0</span>
+            <span class="text-xs font-semibold tabular-nums text-muted">/ 10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-3">
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div
+            id="today-progress-bar"
+            class="h-full rounded-full bg-accent transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Status Banner / Toast Container -->
+    <div id="status-banner" class="mb-3 hidden rounded-2xl border px-4 py-3 text-sm font-medium transition-all"></div>
+
+    <!-- Today's 10 Assigned Chapters List -->
+    <main id="assignments-container" class="space-y-2.5" aria-label="Today's 10 Assigned Chapters"></main>
+
+    <!-- Secondary Utility Actions -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-ink">Plan Controls</h2>
+          <p class="text-xs text-muted">Step back a day, jump to any day, or inspect/reset lists.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-prev-day"
+            type="button"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-ink transition active:scale-[0.98] hover:bg-slate-100"
+          >
+            &larr; Prev Day
+          </button>
+          <button
+            id="btn-reset-plan"
+            type="button"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition active:scale-[0.98] hover:bg-rose-100"
+          >
+            Reset Plan
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky Bottom Action Bar for Advancing Day -->
+  <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-muted">
+          Day <span id="footer-day-num" class="tabular-nums font-bold text-ink">1</span>
+        </div>
+        <div id="footer-hint" class="truncate text-xs text-muted">Tap chapters to check off</div>
+      </div>
+      <button
+        id="btn-advance-day"
+        type="button"
+        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] hover:bg-blue-800"
+      >
+        <span>Advance to Next Day</span>
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Jump to Day Modal -->
+  <div
+    id="modal-jump-day"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="jump-modal-title"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="jump-modal-title" class="text-lg font-bold text-ink">Jump to Day Number</h3>
+        <button
+          id="btn-close-jump"
+          type="button"
+          class="rounded-xl p-2 text-muted hover:bg-slate-100 hover:text-ink"
+          aria-label="Close modal"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="mt-1 text-sm text-muted">
+        Day 1 starts at Chapter 1 of each list. Entering any day number computes each list's exact wrapped chapter position.
+      </p>
+      <form id="form-jump-day" class="mt-4">
+        <label for="input-jump-day" class="block text-xs font-semibold uppercase tracking-wider text-muted">
+          Day Number (1 or higher)
+        </label>
+        <input
+          id="input-jump-day"
+          type="number"
+          min="1"
+          step="1"
+          required
+          class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-base font-bold tabular-nums text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+        />
+        <p id="jump-error" class="mt-1.5 hidden text-xs font-semibold text-rose-600"></p>
+        <div class="mt-4 flex gap-2.5">
+          <button
+            type="button"
+            id="btn-cancel-jump"
+            class="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-ink hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 rounded-xl bg-accent py-3 text-sm font-bold text-white hover:bg-blue-800"
+          >
+            Go to Day
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Adjust Individual List Chapter Modal -->
+  <div
+    id="modal-adjust-list"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="adjust-modal-title"
+  >
+    <div class="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="adjust-list-badge" class="inline-block rounded-lg bg-accentSoft px-2.5 py-0.5 text-xs font-bold text-accent">
+            List 1
+          </span>
+          <h3 id="adjust-modal-title" class="mt-1 text-lg font-bold text-ink">Adjust Current Chapter</h3>
+          <p id="adjust-list-meta" class="text-xs text-muted"></p>
+        </div>
+        <button
+          id="btn-close-adjust"
+          type="button"
+          class="rounded-xl p-2 text-muted hover:bg-slate-100 hover:text-ink"
+          aria-label="Close modal"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-adjust-list" class="mt-4 space-y-4">
+        <div>
+          <label for="select-adjust-book" class="block text-xs font-semibold uppercase tracking-wider text-muted">
+            Book
+          </label>
+          <select
+            id="select-adjust-book"
+            class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          ></select>
+        </div>
+
+        <div>
+          <label for="input-adjust-chapter" class="block text-xs font-semibold uppercase tracking-wider text-muted">
+            Chapter in Selected Book
+          </label>
+          <input
+            id="input-adjust-chapter"
+            type="number"
+            min="1"
+            step="1"
+            required
+            class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base font-bold tabular-nums text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+          <p id="adjust-book-range" class="mt-1 text-xs text-muted"></p>
+          <p id="adjust-error" class="mt-1 hidden text-xs font-semibold text-rose-600"></p>
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button
+            type="button"
+            id="btn-cancel-adjust"
+            class="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-ink hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 rounded-xl bg-accent py-3 text-sm font-bold text-white hover:bg-blue-800"
+          >
+            Save Position
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div
+    id="modal-reset-confirm"
+    class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reset-modal-title"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl">
+      <h3 id="reset-modal-title" class="text-lg font-bold text-ink">Reset Reading Plan?</h3>
+      <p class="mt-1.5 text-sm text-muted">
+        This will return all 10 lists back to Chapter 1 of their first book, reset Day to 1, and clear your streak and completed day count.
+      </p>
+      <div class="mt-5 flex gap-2.5">
+        <button
+          id="btn-cancel-reset"
+          type="button"
+          class="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-ink hover:bg-slate-50"
+        >
+          Keep Progress
+        </button>
+        <button
+          id="btn-confirm-reset"
+          type="button"
+          class="flex-1 rounded-xl bg-rose-600 py-3 text-sm font-bold text-white hover:bg-rose-700"
+        >
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Professor Grant Horner's 10-List Bible Reading System Data
+     * Each list contains ordered books with exact chapter counts.
+     */
+    const HORNER_LISTS = [
+      {
+        listNumber: 1,
+        label: 'List 1 · Gospels',
+        books: [
+          { name: 'Matthew', chapters: 28 },
+          { name: 'Mark', chapters: 16 },
+          { name: 'Luke', chapters: 24 },
+          { name: 'John', chapters: 21 },
+        ],
+      },
+      {
+        listNumber: 2,
+        label: 'List 2 · Pentateuch',
+        books: [
+          { name: 'Genesis', chapters: 50 },
+          { name: 'Exodus', chapters: 40 },
+          { name: 'Leviticus', chapters: 27 },
+          { name: 'Numbers', chapters: 36 },
+          { name: 'Deuteronomy', chapters: 34 },
+        ],
+      },
+      {
+        listNumber: 3,
+        label: 'List 3 · Paul (Romans–Hebrews)',
+        books: [
+          { name: 'Romans', chapters: 16 },
+          { name: '1 Corinthians', chapters: 16 },
+          { name: '2 Corinthians', chapters: 13 },
+          { name: 'Galatians', chapters: 6 },
+          { name: 'Ephesians', chapters: 6 },
+          { name: 'Philippians', chapters: 4 },
+          { name: 'Colossians', chapters: 4 },
+          { name: 'Hebrews', chapters: 13 },
+        ],
+      },
+      {
+        listNumber: 4,
+        label: 'List 4 · Epistles & Revelation',
+        books: [
+          { name: '1 Thessalonians', chapters: 5 },
+          { name: '2 Thessalonians', chapters: 3 },
+          { name: '1 Timothy', chapters: 6 },
+          { name: '2 Timothy', chapters: 4 },
+          { name: 'Titus', chapters: 3 },
+          { name: 'Philemon', chapters: 1 },
+          { name: 'James', chapters: 5 },
+          { name: '1 Peter', chapters: 5 },
+          { name: '2 Peter', chapters: 3 },
+          { name: '1 John', chapters: 5 },
+          { name: '2 John', chapters: 1 },
+          { name: '3 John', chapters: 1 },
+          { name: 'Jude', chapters: 1 },
+          { name: 'Revelation', chapters: 22 },
+        ],
+      },
+      {
+        listNumber: 5,
+        label: 'List 5 · Wisdom & Poetry',
+        books: [
+          { name: 'Job', chapters: 42 },
+          { name: 'Ecclesiastes', chapters: 12 },
+          { name: 'Song of Solomon', chapters: 8 },
+        ],
+      },
+      {
+        listNumber: 6,
+        label: 'List 6 · Psalms',
+        books: [
+          { name: 'Psalms', chapters: 150 },
+        ],
+      },
+      {
+        listNumber: 7,
+        label: 'List 7 · Proverbs',
+        books: [
+          { name: 'Proverbs', chapters: 31 },
+        ],
+      },
+      {
+        listNumber: 8,
+        label: 'List 8 · OT History',
+        books: [
+          { name: 'Joshua', chapters: 24 },
+          { name: 'Judges', chapters: 21 },
+          { name: 'Ruth', chapters: 4 },
+          { name: '1 Samuel', chapters: 31 },
+          { name: '2 Samuel', chapters: 24 },
+          { name: '1 Kings', chapters: 22 },
+          { name: '2 Kings', chapters: 25 },
+          { name: '1 Chronicles', chapters: 29 },
+          { name: '2 Chronicles', chapters: 36 },
+          { name: 'Ezra', chapters: 10 },
+          { name: 'Nehemiah', chapters: 13 },
+          { name: 'Esther', chapters: 10 },
+        ],
+      },
+      {
+        listNumber: 9,
+        label: 'List 9 · Prophets',
+        books: [
+          { name: 'Isaiah', chapters: 66 },
+          { name: 'Jeremiah', chapters: 52 },
+          { name: 'Lamentations', chapters: 5 },
+          { name: 'Ezekiel', chapters: 48 },
+          { name: 'Daniel', chapters: 12 },
+          { name: 'Hosea', chapters: 14 },
+          { name: 'Joel', chapters: 3 },
+          { name: 'Amos', chapters: 9 },
+          { name: 'Obadiah', chapters: 1 },
+          { name: 'Jonah', chapters: 4 },
+          { name: 'Micah', chapters: 7 },
+          { name: 'Nahum', chapters: 3 },
+          { name: 'Habakkuk', chapters: 3 },
+          { name: 'Zephaniah', chapters: 3 },
+          { name: 'Haggai', chapters: 2 },
+          { name: 'Zechariah', chapters: 14 },
+          { name: 'Malachi', chapters: 4 },
+        ],
+      },
+      {
+        listNumber: 10,
+        label: 'List 10 · Acts',
+        books: [
+          { name: 'Acts', chapters: 28 },
+        ],
+      },
+    ];
+
+    const STORAGE_KEY = 'horner_10_list_tracker_v1';
+
+    /**
+     * Precompute total chapters per list and expand flat chapter descriptors
+     * so 0-based global chapter index `idx` maps deterministically to { book, chapterInBook, listTotalChapters }.
+     */
+    const ENRICHED_LISTS = HORNER_LISTS.map((list) => {
+      const flatChapters = [];
+      list.books.forEach((book, bookIdx) => {
+        for (let ch = 1; ch <= book.chapters; ch++) {
+          flatChapters.push({
+            bookName: book.name,
+            bookIndex: bookIdx,
+            chapterInBook: ch,
+            bookTotalChapters: book.chapters,
+          });
+        }
+      });
+      return {
+        ...list,
+        totalChapters: flatChapters.length,
+        flatChapters,
+      };
+    });
+
+    /**
+     * Resolve a 0-based chapter offset within a list (with wrap-around support).
+     */
+    function resolveChapter(listIndex, zeroBasedOffset) {
+      const enriched = ENRICHED_LISTS[listIndex];
+      const total = enriched.totalChapters;
+      const wrapped = ((zeroBasedOffset % total) + total) % total;
+      const item = enriched.flatChapters[wrapped];
+      return {
+        listNumber: enriched.listNumber,
+        listIndex,
+        totalChapters: total,
+        offset: wrapped,
+        displayNumber: wrapped + 1,
+        bookName: item.bookName,
+        bookIndex: item.bookIndex,
+        chapterInBook: item.chapterInBook,
+        bookTotalChapters: item.bookTotalChapters,
+      };
+    }
+
+    /**
+     * Convert a { bookIndex, chapterInBook } (1-based) into a 0-based list offset.
+     */
+    function bookChapterToOffset(listIndex, bookIndex, chapterInBook) {
+      const enriched = ENRICHED_LISTS[listIndex];
+      const safeBookIdx = Math.max(0, Math.min(enriched.books.length - 1, bookIndex));
+      const book = enriched.books[safeBookIdx];
+      const safeCh = Math.max(1, Math.min(book.chapters, chapterInBook));
+      let offset = 0;
+      for (let i = 0; i < safeBookIdx; i++) {
+        offset += enriched.books[i].chapters;
+      }
+      offset += safeCh - 1;
+      return offset;
+    }
+
+    /**
+     * Create default fresh state.
+     * `offsets` holds the 0-based chapter index within each list for the current day.
+     * `checked` holds boolean[10] for today's check-offs.
+     */
+    function createDefaultState() {
+      return {
+        dayNumber: 1,
+        offsets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        checked: [false, false, false, false, false, false, false, false, false, false],
+        streak: 0,
+        totalDaysCompleted: 0,
+        lastCompletedDay: null,
+      };
+    }
+
+    /**
+     * Load state safely from localStorage.
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        const offsets = Array.isArray(parsed.offsets) && parsed.offsets.length === 10
+          ? parsed.offsets.map((val, idx) => {
+              const num = Number.isFinite(Number(val)) ? Number(val) : 0;
+              const tot = ENRICHED_LISTS[idx].totalChapters;
+              return ((num % tot) + tot) % tot;
+            })
+          : def.offsets;
+
+        const checked = Array.isArray(parsed.checked) && parsed.checked.length === 10
+          ? parsed.checked.map(Boolean)
+          : def.checked;
+
+        return {
+          dayNumber: Number.isInteger(parsed.dayNumber) && parsed.dayNumber >= 1 ? parsed.dayNumber : 1,
+          offsets,
+          checked,
+          streak: Number.isInteger(parsed.streak) && parsed.streak >= 0 ? parsed.streak : 0,
+          totalDaysCompleted: Number.isInteger(parsed.totalDaysCompleted) && parsed.totalDaysCompleted >= 0
+            ? parsed.totalDaysCompleted
+            : 0,
+          lastCompletedDay: Number.isInteger(parsed.lastCompletedDay) ? parsed.lastCompletedDay : null,
+        };
+      } catch (err) {
+        console.error('Failed to load saved plan state:', err);
+        return createDefaultState();
+      }
+    }
+
+    /**
+     * Save state to localStorage with error handling.
+     */
+    function saveState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save plan state:', err);
+        showBanner('Could not save to browser storage.', 'warn');
+      }
+    }
+
+    let state = loadState();
+    let activeAdjustListIndex = null;
+    let bannerTimeout = null;
+
+    /**
+     * Display a temporary status banner above the list.
+     */
+    function showBanner(message, type = 'info') {
+      const el = document.getElementById('status-banner');
+      if (!el) return;
+
+      el.classList.remove(
+        'hidden',
+        'border-blue-200',
+        'bg-blue-50',
+        'text-blue-900',
+        'border-emerald-200',
+        'bg-emerald-50',
+        'text-emerald-900',
+        'border-amber-200',
+        'bg-amber-50',
+        'text-amber-900'
+      );
+
+      if (type === 'success') {
+        el.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-900');
+      } else if (type === 'warn') {
+        el.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-900');
+      } else {
+        el.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-900');
+      }
+
+      el.textContent = message;
+
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3400);
+    }
+
+    /**
+     * Toggle check-off state for a single list assignment (0..9).
+     */
+    function toggleCheck(listIndex) {
+      state.checked[listIndex] = !state.checked[listIndex];
+      saveState(state);
+      render();
+    }
+
+    /**
+     * Step a single list forward (+1) or backward (-1), wrapping cleanly around list boundaries.
+     */
+    function stepListOffset(listIndex, delta) {
+      const total = ENRICHED_LISTS[listIndex].totalChapters;
+      const prevOffset = state.offsets[listIndex];
+      const nextOffset = (((prevOffset + delta) % total) + total) % total;
+
+      const wrappedForward = delta > 0 && prevOffset + delta >= total;
+      const wrappedBackward = delta < 0 && prevOffset + delta < 0;
+
+      state.offsets[listIndex] = nextOffset;
+      state.checked[listIndex] = false;
+      saveState(state);
+      render();
+
+      const resolved = resolveChapter(listIndex, nextOffset);
+      if (wrappedForward) {
+        showBanner(
+          `List ${listIndex + 1} wrapped to ${resolved.bookName} ${resolved.chapterInBook} (Ch. ${resolved.displayNumber}/${total}).`,
+          'info'
+        );
+      } else if (wrappedBackward) {
+        showBanner(
+          `List ${listIndex + 1} stepped back to ${resolved.bookName} ${resolved.chapterInBook}.`,
+          'info'
+        );
+      }
+    }
+
+    /**
+     * Advance the entire plan to the next day:
+     * - Updates streak & completed days based on whether today's 10 chapters were checked off.
+     * - Advances all 10 lists by 1 chapter (wrapping automatically).
+     * - Increments dayNumber and resets today's checkmarks.
+     */
+    function advanceToNextDay() {
+      const allChecked = state.checked.every(Boolean);
+      const someChecked = state.checked.some(Boolean);
+      const completedDay = state.dayNumber;
+
+      if (allChecked) {
+        if (state.lastCompletedDay === completedDay - 1) {
+          state.streak += 1;
+        } else if (state.lastCompletedDay !== completedDay) {
+          state.streak = 1;
+        }
+        state.totalDaysCompleted += 1;
+        state.lastCompletedDay = completedDay;
+      } else {
+        // Advancing past an incomplete day breaks an active streak
+        state.streak = 0;
+      }
+
+      const wrappedLists = [];
+      for (let i = 0; i < 10; i++) {
+        const total = ENRICHED_LISTS[i].totalChapters;
+        const next = (state.offsets[i] + 1) % total;
+        if (next === 0) {
+          wrappedLists.push(i + 1);
+        }
+        state.offsets[i] = next;
+        state.checked[i] = false;
+      }
+
+      state.dayNumber += 1;
+      saveState(state);
+      render();
+
+      if (allChecked) {
+        const wrapNote = wrappedLists.length > 0
+          ? ` List${wrappedLists.length > 1 ? 's' : ''} ${wrappedLists.join(', ')} restarted at Ch. 1.`
+          : '';
+        showBanner(`Day ${completedDay} complete! Streak: ${state.streak}d.${wrapNote}`, 'success');
+      } else if (someChecked) {
+        showBanner(`Moved to Day ${state.dayNumber}. Streak reset since not all 10 were checked.`, 'warn');
+      } else {
+        showBanner(`Moved to Day ${state.dayNumber}.`, 'info');
+      }
+    }
+
+    /**
+     * Step back to the previous day (if Day > 1), stepping each list back by 1 chapter.
+     */
+    function stepToPreviousDay() {
+      if (state.dayNumber <= 1) {
+        showBanner('You are already on Day 1.', 'info');
+        return;
+      }
+
+      for (let i = 0; i < 10; i++) {
+        const total = ENRICHED_LISTS[i].totalChapters;
+        state.offsets[i] = (((state.offsets[i] - 1) % total) + total) % total;
+        state.checked[i] = false;
+      }
+
+      if (state.lastCompletedDay === state.dayNumber - 1) {
+        state.totalDaysCompleted = Math.max(0, state.totalDaysCompleted - 1);
+        state.lastCompletedDay = state.dayNumber - 2 >= 1 ? state.dayNumber - 2 : null;
+      }
+
+      state.dayNumber -= 1;
+      saveState(state);
+      render();
+      showBanner(`Stepped back to Day ${state.dayNumber}.`, 'info');
+    }
+
+    /**
+     * Jump directly to a specific Day number (1-based).
+     * Day N corresponds to offset (N - 1) from start of each list.
+     */
+    function jumpToDay(targetDay) {
+      const day = Math.floor(Number(targetDay));
+      if (!Number.isFinite(day) || day < 1) {
+        return false;
+      }
+
+      for (let i = 0; i < 10; i++) {
+        const total = ENRICHED_LISTS[i].totalChapters;
+        state.offsets[i] = ((day - 1) % total + total) % total;
+        state.checked[i] = false;
+      }
+      state.dayNumber = day;
+      saveState(state);
+      render();
+      showBanner(`Jumped to Day ${day}.`, 'info');
+      return true;
+    }
+
+    /**
+     * Open Adjust Chapter Modal for a specific list.
+     */
+    function openAdjustModal(listIndex) {
+      activeAdjustListIndex = listIndex;
+      const enriched = ENRICHED_LISTS[listIndex];
+      const current = resolveChapter(listIndex, state.offsets[listIndex]);
+
+      document.getElementById('adjust-list-badge').textContent = `List ${enriched.listNumber}`;
+      document.getElementById('adjust-modal-title').textContent = enriched.label.replace(/^List \d+ · /, '');
+      document.getElementById('adjust-list-meta').textContent =
+        `${enriched.totalChapters} total chapters · Current: ${current.bookName} ${current.chapterInBook}`;
+
+      const bookSelect = document.getElementById('select-adjust-book');
+      bookSelect.innerHTML = '';
+      enriched.books.forEach((book, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${book.name} (${book.chapters} ${book.chapters === 1 ? 'ch.' : 'chs.'})`;
+        if (idx === current.bookIndex) opt.selected = true;
+        bookSelect.appendChild(opt);
+      });
+
+      const chapInput = document.getElementById('input-adjust-chapter');
+      chapInput.value = String(current.chapterInBook);
+      syncAdjustBookRange();
+
+      document.getElementById('adjust-error').classList.add('hidden');
+      const modal = document.getElementById('modal-adjust-list');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      chapInput.focus();
+    }
+
+    function syncAdjustBookRange() {
+      if (activeAdjustListIndex === null) return;
+      const enriched = ENRICHED_LISTS[activeAdjustListIndex];
+      const bookIdx = Number(document.getElementById('select-adjust-book').value) || 0;
+      const book = enriched.books[bookIdx];
+      const chapInput = document.getElementById('input-adjust-chapter');
+      chapInput.max = String(book.chapters);
+      if (Number(chapInput.value) > book.chapters) {
+        chapInput.value = String(book.chapters);
+      }
+      document.getElementById('adjust-book-range').textContent =
+        `${book.name} has ${book.chapters} ${book.chapters === 1 ? 'chapter' : 'chapters'} (1–${book.chapters}).`;
+    }
+
+    function closeAdjustModal() {
+      activeAdjustListIndex = null;
+      const modal = document.getElementById('modal-adjust-list');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Render all UI elements cleanly from current `state`.
+     */
+    function render() {
+      const checkedCount = state.checked.filter(Boolean).length;
+      const pct = Math.round((checkedCount / 10) * 100);
+
+      document.getElementById('header-day-num').textContent = String(state.dayNumber);
+      document.getElementById('footer-day-num').textContent = String(state.dayNumber);
+      document.getElementById('stat-streak').textContent = String(state.streak);
+      document.getElementById('stat-total-days').textContent = String(state.totalDaysCompleted);
+      document.getElementById('stat-checked-count').textContent = String(checkedCount);
+      document.getElementById('today-progress-bar').style.width = `${pct}%`;
+
+      const footerHint = document.getElementById('footer-hint');
+      if (checkedCount === 10) {
+        footerHint.textContent = 'All 10 chapters checked off!';
+        footerHint.className = 'truncate text-xs font-semibold text-success';
+      } else {
+        footerHint.textContent = `${10 - checkedCount} remaining today`;
+        footerHint.className = 'truncate text-xs text-muted';
+      }
+
+      const container = document.getElementById('assignments-container');
+      container.innerHTML = '';
+
+      for (let i = 0; i < 10; i++) {
+        const info = resolveChapter(i, state.offsets[i]);
+        const isChecked = state.checked[i];
+
+        const card = document.createElement('div');
+        card.className = [
+          'group rounded-2xl border p-3.5 transition-all',
+          isChecked
+            ? 'border-emerald-200 bg-emerald-50/60'
+            : 'border-slate-200/90 bg-white shadow-2xs',
+        ].join(' ');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <!-- Left: One-Tap Check & Reference -->
+            <button
+              type="button"
+              data-action="toggle-check"
+              data-list-index="${i}"
+              class="flex min-w-0 flex-1 items-center gap-3.5 text-left focus:outline-none"
+              aria-pressed="${isChecked}"
+            >
+              <span
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 transition-colors ${
+                  isChecked
+                    ? 'border-success bg-success text-white'
+                    : 'border-slate-300 bg-slate-50 text-transparent group-hover:border-accent'
+                }"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                    List ${info.listNumber}
+                  </span>
+                  <span class="truncate text-xs font-medium text-muted">
+                    Ch. ${info.displayNumber} of ${info.totalChapters}
+                  </span>
+                </div>
+                <div
+                  class="mt-1 truncate text-base font-bold tracking-tight ${
+                    isChecked ? 'text-slate-600 line-through decoration-slate-400' : 'text-ink'
+                  }"
+                >
+                  ${info.bookName} ${info.chapterInBook}
+                </div>
+              </div>
+            </button>
+
+            <!-- Right: Step Back, Adjust, Step Forward -->
+            <div class="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                data-action="step-prev"
+                data-list-index="${i}"
+                title="Previous chapter in List ${info.listNumber}"
+                aria-label="Previous chapter in List ${info.listNumber}"
+                class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition active:scale-95 hover:bg-slate-100"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                data-action="adjust-list"
+                data-list-index="${i}"
+                title="Adjust List ${info.listNumber} chapter"
+                aria-label="Adjust List ${info.listNumber} chapter"
+                class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition active:scale-95 hover:bg-slate-100"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                data-action="step-next"
+                data-list-index="${i}"
+                title="Next chapter in List ${info.listNumber}"
+                aria-label="Next chapter in List ${info.listNumber}"
+                class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition active:scale-95 hover:bg-slate-100"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      }
+    }
+
+    /**
+     * Wire up all event listeners once DOM is ready.
+     */
+    function bindEvents() {
+      // Delegated clicks on assignment cards
+      document.getElementById('assignments-container').addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const listIndex = Number(btn.getAttribute('data-list-index'));
+        if (!Number.isInteger(listIndex) || listIndex < 0 || listIndex > 9) return;
+
+        if (action === 'toggle-check') {
+          toggleCheck(listIndex);
+        } else if (action === 'step-prev') {
+          stepListOffset(listIndex, -1);
+        } else if (action === 'step-next') {
+          stepListOffset(listIndex, 1);
+        } else if (action === 'adjust-list') {
+          openAdjustModal(listIndex);
+        }
+      });
+
+      // Advance Day & Prev Day
+      document.getElementById('btn-advance-day').addEventListener('click', advanceToNextDay);
+      document.getElementById('btn-prev-day').addEventListener('click', stepToPreviousDay);
+
+      // Jump to Day Modal
+      const jumpModal = document.getElementById('modal-jump-day');
+      const jumpInput = document.getElementById('input-jump-day');
+      const jumpError = document.getElementById('jump-error');
+
+      const openJumpModal = () => {
+        jumpInput.value = String(state.dayNumber);
+        jumpError.classList.add('hidden');
+        jumpModal.classList.remove('hidden');
+        jumpModal.classList.add('flex');
+        jumpInput.focus();
+        jumpInput.select();
+      };
+
+      const closeJumpModal = () => {
+        jumpModal.classList.add('hidden');
+        jumpModal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-open-jump').addEventListener('click', openJumpModal);
+      document.getElementById('btn-close-jump').addEventListener('click', closeJumpModal);
+      document.getElementById('btn-cancel-jump').addEventListener('click', closeJumpModal);
+
+      document.getElementById('form-jump-day').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = Number(jumpInput.value);
+        if (!Number.isInteger(val) || val < 1) {
+          jumpError.textContent = 'Please enter a valid day number of 1 or higher.';
+          jumpError.classList.remove('hidden');
+          return;
+        }
+        jumpToDay(val);
+        closeJumpModal();
+      });
+
+      // Adjust List Modal
+      document.getElementById('select-adjust-book').addEventListener('change', syncAdjustBookRange);
+      document.getElementById('btn-close-adjust').addEventListener('click', closeAdjustModal);
+      document.getElementById('btn-cancel-adjust').addEventListener('click', closeAdjustModal);
+
+      document.getElementById('form-adjust-list').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (activeAdjustListIndex === null) return;
+        const enriched = ENRICHED_LISTS[activeAdjustListIndex];
+        const bookIdx = Number(document.getElementById('select-adjust-book').value);
+        const chapNum = Number(document.getElementById('input-adjust-chapter').value);
+        const adjustError = document.getElementById('adjust-error');
+
+        const book = enriched.books[bookIdx];
+        if (!book || !Number.isInteger(chapNum) || chapNum < 1 || chapNum > book.chapters) {
+          adjustError.textContent = `Enter a chapter between 1 and ${book ? book.chapters : 1}.`;
+          adjustError.classList.remove('hidden');
+          return;
+        }
+
+        const idx = activeAdjustListIndex;
+        state.offsets[idx] = bookChapterToOffset(idx, bookIdx, chapNum);
+        state.checked[idx] = false;
+        saveState(state);
+        closeAdjustModal();
+        render();
+        showBanner(`List ${idx + 1} updated to ${book.name} ${chapNum}.`, 'info');
+      });
+
+      // Reset Plan Modal
+      const resetModal = document.getElementById('modal-reset-confirm');
+      const openResetModal = () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      };
+      const closeResetModal = () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-reset-plan').addEventListener('click', openResetModal);
+      document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState(state);
+        closeResetModal();
+        render();
+        showBanner('Reading plan reset to Day 1.', 'info');
+      });
+
+      // Backdrop click dismissal for modals
+      [jumpModal, document.getElementById('modal-adjust-list'), resetModal].forEach((modalEl) => {
+        modalEl.addEventListener('click', (e) => {
+          if (e.target === modalEl) {
+            modalEl.classList.add('hidden');
+            modalEl.classList.remove('flex');
+            if (modalEl.id === 'modal-adjust-list') activeAdjustListIndex = null;
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      render();
+    });
+  </script>
+</body>
+</html>
