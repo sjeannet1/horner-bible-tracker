@@ -24,3 +24,6 @@ Command: `ORIGINAL=<original> node verify/verify.js` (needs Playwright WebKit on
 
 Checks: a. diff vs original = only 4 added meta tags; b. meta tags in DOM, saved under horner_10_list_tracker_v1, persists after reload; c. screenshot verify/screens/iphone13-main.png.
 The commit after df015b8 only updates this VERIFY section (handoff text only).
+
+GAUGE: APPROVE @ e502b64 (2026-12-05 11:15 AM ET). a-d pass; 4/4 mutants killed. Nits: reload test does not bind the key alone; diff test checks tag names only; verify/ is published to Pages. Residual: unstyled offline (CDN), no icon, no live-device test.
+PUBLISHED: main e502b64 to GitHub Pages ~11:11 AM ET on Sayre's "Approve now" (11:10 AM ET, Keel chat), before Gauge finished; live index.html byte-identical to e502b64.
