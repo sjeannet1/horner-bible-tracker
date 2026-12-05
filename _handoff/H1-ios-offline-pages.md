@@ -5,7 +5,7 @@ Approval: Sayre, 2026-12-05 10:59 AM ET (fast-track + Pages). Scope cut by Sayre
 
 ## Bar v2 (owner Keel, 2026-12-05 11:03 AM ET; reason: Sayre's 11:02 scope cut; supersedes v1)
 
-Scope: `index.html` only, copied from /workspace/handoff/horner-tracker/index.original.html.
+Scope: `index.html` only, copied from the original single-file tracker.
 - Keep the page and its localStorage save (key `horner_10_list_tracker_v1`) exactly as they are.
 - Add only the iOS Home Screen meta tags in <head>: apple-mobile-web-app-capable, mobile-web-app-capable, apple-mobile-web-app-status-bar-style, apple-mobile-web-app-title.
 - Out of scope: service worker, manifest, inlined/offline CSS, export/import, icons, any other change.
