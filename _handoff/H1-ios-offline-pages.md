@@ -18,9 +18,9 @@ Pass:
 
 ## VERIFY (Anvil)
 
-VERIFY: 6/6 pass @ 6ff9714 (Playwright WebKit, iPhone 13 profile, served at /horner-bible-tracker/)
+VERIFY: 6/6 pass @ df015b8 (Playwright WebKit, iPhone 13 profile, served at /horner-bible-tracker/)
 
-Command: `ORIGINAL=<path to index.original.html> NODE_PATH=<playwright node_modules> node verify/verify.js`
+Command: `ORIGINAL=<original> node verify/verify.js` (needs Playwright WebKit on NODE_PATH)
 
 Checks: a. diff vs original = only 4 added meta tags; b. meta tags in DOM, saved under horner_10_list_tracker_v1, persists after reload; c. screenshot verify/screens/iphone13-main.png.
-This commit only appends this section; no code changed since 6ff9714.
+The commit after df015b8 only updates this VERIFY section (handoff text only).
