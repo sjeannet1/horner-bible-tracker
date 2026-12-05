@@ -2,7 +2,7 @@
 const { webkit, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
-const ORIG = process.env.ORIGINAL || '/workspace/handoff/horner-tracker/index.original.html';
+const ORIG = process.env.ORIGINAL; if (!ORIG) { console.error('Set ORIGINAL=<path to original index.html>'); process.exit(2); }
 const KEY = 'horner_10_list_tracker_v1', BASE = '/horner-bible-tracker/';
 const res = [];
 const check = (name, ok, info = '') => { res.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${info}`); };
